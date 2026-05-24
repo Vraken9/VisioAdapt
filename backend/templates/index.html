@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisioAdapt - Aksesibilitas Web Cerdas</title>
+    <!-- Penggunaan url_for dari Flask untuk memuat static files -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <meta name="description" content="VisioAdapt: Membantu pengguna dengan kondisi buta warna melalui analisis UI berbasis AI dari Google Gemini.">
+</head>
+<body>
+    <header role="banner">
+        <a href="/" class="logo" aria-label="Beranda VisioAdapt">VisioAdapt</a>
+        <nav role="navigation" aria-label="Navigasi Utama">
+            <a href="#masalah">Masalah</a>
+            <a href="#solusi">Solusi</a>
+            <a href="/demo">Demo</a>
+        </nav>
+    </header>
+
+    <main role="main">
+        <!-- Hero Section -->
+        <section class="hero" aria-labelledby="hero-title">
+            <h1 id="hero-title">VisioAdapt</h1>
+            <p>Aksesibilitas Web Cerdas untuk Pengguna Buta Warna.</p>
+            <a href="/demo" class="btn-primary" aria-label="Lihat Demo Interaktif Aplikasi">Lihat Demo</a>
+        </section>
+
+        <!-- Problem Section -->
+        <section id="masalah" class="section" aria-labelledby="masalah-title">
+            <h2 id="masalah-title" class="section-title">Masalah Aksesibilitas Saat Ini</h2>
+            <div class="grid">
+                <article class="card">
+                    <h3>Kurangnya Kontras Warna</h3>
+                    <p>Banyak website modern menggunakan palet warna yang sulit dibedakan oleh penderita buta warna, menyebabkan informasi penting sering kali terlewatkan dan membingungkan.</p>
+                </article>
+                <article class="card">
+                    <h3>Informasi Bergantung pada Warna</h3>
+                    <p>Elemen seperti status error atau keberhasilan sering kali hanya ditandai dengan warna merah atau hijau secara eksklusif, tanpa indikator visual tambahan seperti ikon pendukung atau teks penjelas.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- Solution Section -->
+        <section id="solusi" class="section" aria-labelledby="solusi-title">
+            <h2 id="solusi-title" class="section-title">Solusi Teknologi Kami</h2>
+            <div class="grid">
+                <article class="card">
+                    <h3>Analisis Pintar dengan Gemini API</h3>
+                    <p>Memanfaatkan kekuatan Google Gemini 2.5 Flash, kami dapat memproses dan menganalisis elemen UI secara instan. AI ini memberikan deskripsi, peringatan, serta rekomendasi adaptasi visual agar tampilan sesuai dengan standar aksesibilitas WCAG AAA.</p>
+                </article>
+                <article class="card">
+                    <h3>Infrastruktur Andal di Cloud Run</h3>
+                    <p>Dibangun di atas Google Cloud Run, backend VisioAdapt memastikan skalabilitas otomatis yang tak terbatas dan respons seketika. Sistem dijamin aman, efisien, dan siap melayani lonjakan permintaan (production-ready) setiap saat.</p>
+                </article>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo VisioAdapt - Bandingkan UI</title>
+    <!-- Penggunaan url_for dari Flask untuk memuat static files -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <meta name="description" content="Demo interaktif fitur VisioAdapt untuk mengatasi kendala buta warna. Geser slider untuk membandingkan.">
+</head>
+<body>
+    <header role="banner">
+        <a href="/" class="logo" aria-label="Beranda VisioAdapt">VisioAdapt</a>
+        <nav role="navigation" aria-label="Navigasi Utama">
+            <a href="/">Kembali ke Beranda</a>
+        </nav>
+    </header>
+
+    <main role="main">
+        <section class="section demo-section" aria-labelledby="demo-title">
+            <h1 id="demo-title" class="section-title">Demo Perbandingan UI</h1>
+            <p style="margin-bottom: 3rem; color: var(--text-secondary); font-size: 1.2rem;">
+                Geser slider di bawah ini untuk melihat perbedaan UI sebelum dan sesudah adaptasi untuk kondisi buta warna.
+            </p>
+            
+            <div class="slider-wrapper">
+                <div class="slider-container" role="group" aria-label="Slider perbandingan gambar UI. Kiri: Sesudah diadaptasi. Kanan: Sebelum diadaptasi.">
+                    <!-- Image Before (UI Normal/Bermasalah untuk Buta Warna) -->
+                    <!-- Menggunakan placeholder UI Dashboard untuk contoh simulasi -->
+                    <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1200&auto=format&fit=crop" 
+                         alt="Tampilan UI asli dengan warna yang mungkin menyulitkan pengguna buta warna" 
+                         class="slider-image before">
+                    
+                    <!-- Image After (UI Diadaptasi - Simulasi Filter/Kontras yang lebih baik) -->
+                    <!-- Menambahkan efek grayscale ke gambar dari Unsplash sebagai bentuk simulasi -->
+                    <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1200&auto=format&fit=crop&monochrome=00BFA5" 
+                         alt="Tampilan UI setelah diadaptasi sistem untuk memberikan kontras tinggi" 
+                         class="slider-image after" 
+                         id="after-image">
+                    
+                    <div class="slider-handle" id="slider-handle" aria-hidden="true"></div>
+                    
+                    <!-- Slider input untuk interaktivitas JS murni -->
+                    <input type="range" min="0" max="100" value="50" class="slider-input" id="slider" aria-label="Penggeser persentase tampilan sebelum dan sesudah">
+                </div>
+            </div>
+
+            <article class="card api-response-card">
+                <h3>Simulasi Respon Gemini API Backend</h3>
+                <p><strong>Input Data:</strong> Gambar UI Normal, Tipe Buta Warna: Protanopia</p>
+                <div class="api-response-box" role="region" aria-label="Kotak hasil analisa kecerdasan buatan">
+                    "Analisis AI (gemini-2.5-flash): Ditemukan sebuah tombol utama dengan latar belakang merah muda dan teks hijau yang menghasilkan rasio kontras sangat rendah (1.2:1). <br><br>
+                    Rekomendasi Aksesibilitas: <br>
+                    1. Ubah warna latar belakang tombol menjadi gelap dengan outline tegas. <br>
+                    2. Pastikan teks menggunakan warna putih terang. <br>
+                    3. Tambahkan ikon indikator selain warna agar status berhasil/gagal dapat dimengerti dengan jelas."
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <!-- JS Murni untuk interaktivitas slider -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const slider = document.getElementById('slider');
+            const afterImage = document.getElementById('after-image');
+            const sliderHandle = document.getElementById('slider-handle');
+
+            function updateSlider(value) {
+                // Update clipping path of the 'after' image
+                afterImage.style.clipPath = `polygon(0 0, ${value}% 0, ${value}% 100%, 0 100%)`;
+                // Update position of the slider handle
+                sliderHandle.style.left = `${value}%`;
+            }
+
+            // Inisialisasi awal
+            updateSlider(slider.value);
+
+            // Event listener saat digeser
+            slider.addEventListener('input', function(e) {
+                updateSlider(e.target.value);
+            });
+        });
+    </script>
+</body>
+</html>
