@@ -57,14 +57,25 @@ def analyze():
         genai.configure(api_key=gemini_api_key)
         model = genai.GenerativeModel('gemini-2.5-flash')
         
-        prompt = f"Kamu adalah asisten aksesibilitas. Lihat gambar ini. Identifikasi elemen UI yang mungkin membingungkan bagi penderita buta warna {colorblind_type} (misalnya grafik merah-hijau). Berikan penjelasan naratif singkat namun mendalam tentang apa yang sedang terjadi di gambar tersebut (misal: tren harga sedang turun atau tombol penting ada di tengah)."
+        prompt = f"""Kamu adalah asisten panduan visual yang ramah untuk pengguna dengan kondisi buta warna {colorblind_type}. 
+Tugasmu adalah membantu pengguna memahami gambar ini dengan cepat dan praktis. Wajib menjawab HANYA dalam format JSON dengan struktur yang valid:
+{{
+  "pesan": "Penjelasan singkat untuk pengguna (maksimal 3 kalimat santai dan tidak teknis).",
+  "tombol_target": "Teks persis (exact text) dari tombol/tautan/aksi utama di layar (kosongkan string jika tidak ada)"
+}}
+Contoh respons: {{"pesan": "Di layar ini ada penawaran diskon 50%, yuk klik tombol Beli Sekarang di pojok kanan bawah.", "tombol_target": "Beli Sekarang"}}
+
+Jangan berikan penjelasan tambahan, cukup kembalikan JSON mentah."""
         
         image_part = {
             "mime_type": "image/jpeg",
             "data": image_base64
         }
         
-        response = model.generate_content([prompt, image_part])
+        response = model.generate_content(
+            [prompt, image_part],
+            generation_config={"response_mime_type": "application/json"}
+        )
         
         return jsonify({
             "result": response.text
