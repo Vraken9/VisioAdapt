@@ -11,32 +11,35 @@ checkAndApplyFilter();
 function injectSVGFilters() {
   if (document.getElementById("visioadapt-svg-filters")) return;
   
-  const svgContainer = document.createElement("div");
-  svgContainer.id = "visioadapt-svg-filters";
-  // Menghindari kerusakan layout situs seperti Tokopedia
-  svgContainer.style.display = "none";
-  svgContainer.style.position = "absolute";
-  svgContainer.style.width = "0";
-  svgContainer.style.height = "0";
+  // Gunakan langsung elemen SVG, bukan div pembungkus
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.id = "visioadapt-svg-filters";
   
-  // HTML SVG murni tanpa preserveAspectRatio
-  svgContainer.innerHTML = `
-    <svg xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="visio-protanopia">
-          <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0" />
-        </filter>
-        <filter id="visio-deuteranopia">
-          <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0" />
-        </filter>
-        <filter id="visio-tritanopia">
-          <feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0" />
-        </filter>
-      </defs>
-    </svg>
+  // Properti ini dijamin 100% tidak akan menggeser layout situs e-commerce manapun
+  svg.setAttribute("width", "0");
+  svg.setAttribute("height", "0");
+  svg.style.position = "fixed";
+  svg.style.top = "-9999px";
+  svg.style.left = "-9999px";
+  svg.style.opacity = "0";
+  svg.style.pointerEvents = "none";
+  svg.setAttribute("aria-hidden", "true");
+  
+  svg.innerHTML = `
+    <defs>
+      <filter id="visio-protanopia">
+        <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0" />
+      </filter>
+      <filter id="visio-deuteranopia">
+        <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0" />
+      </filter>
+      <filter id="visio-tritanopia">
+        <feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0" />
+      </filter>
+    </defs>
   `;
   
-  document.body.appendChild(svgContainer);
+  document.body.appendChild(svg);
 }
 
 function applyLocalA11yFixes(type) {
@@ -83,70 +86,108 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 });
 
-function highlightDOMElementByText(targetText) {
-  if (!targetText) return;
-  const elements = document.querySelectorAll('button, a, div, span, label, p');
-  let foundElement = null;
+function highlightDOMElements(targetsArray) {
+  if (!targetsArray || targetsArray.length === 0) return;
+  const elements = document.querySelectorAll('button, a, div, span, label, p, img');
   
-  const lowerTarget = targetText.toLowerCase();
-  for (let el of elements) {
-    // Cari elemen yang tidak punya banyak anak, atau anaknya teks murni
-    if (el.children.length === 0 || (el.children.length === 1 && el.children[0].tagName === 'SPAN')) {
-      if (el.textContent && el.textContent.toLowerCase().includes(lowerTarget)) {
-        foundElement = el;
-        break; // Ambil yang pertama kali cocok
+  // Pastikan global style untuk animasi kedip sudah ada
+  const styleId = "visioadapt-anim-style";
+  if (!document.getElementById(styleId)) {
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.innerHTML = `
+      @keyframes visioBlink {
+        0% { outline-color: #FFD700; box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
+        50% { outline-color: #FF4500; box-shadow: 0 0 5px rgba(255, 69, 0, 0.5); }
+        100% { outline-color: #FFD700; box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
       }
-    }
+      .visioadapt-highlight-target {
+        outline: 4px dashed #FFD700 !important;
+        outline-offset: 4px !important;
+        animation: visioBlink 1.5s infinite !important;
+        position: relative !important;
+      }
+      .visioadapt-tooltip {
+        position: absolute;
+        bottom: 110%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #000;
+        color: #FFD700;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        white-space: nowrap;
+        z-index: 999999;
+        pointer-events: none;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      }
+    `;
+    document.head.appendChild(style);
   }
 
-  if (foundElement) {
-    console.log("VisioAdapt: Target ditemukan!", foundElement);
-    const rect = foundElement.getBoundingClientRect();
+  let firstFoundElement = null;
+
+  targetsArray.forEach(targetObj => {
+    let targetText = targetObj.teks;
+    let targetLabel = targetObj.label;
+    if (!targetText) return;
     
-    const highlightBox = document.createElement("div");
-    highlightBox.id = "visioadapt-highlight";
-    highlightBox.style.position = "absolute";
-    highlightBox.style.left = (rect.left + window.scrollX - 4) + "px";
-    highlightBox.style.top = (rect.top + window.scrollY - 4) + "px";
-    highlightBox.style.width = (rect.width + 8) + "px";
-    highlightBox.style.height = (rect.height + 8) + "px";
-    highlightBox.style.border = "4px dashed #FFD700"; // Emas terang
-    highlightBox.style.borderRadius = "8px";
-    highlightBox.style.boxShadow = "0 0 15px rgba(255, 215, 0, 0.8), inset 0 0 10px rgba(255, 215, 0, 0.5)";
-    highlightBox.style.pointerEvents = "none"; // Jangan halangi klik
-    highlightBox.style.zIndex = "999999";
-    highlightBox.style.transition = "all 0.3s ease";
+    let foundElement = null;
+    const lowerTarget = targetText.toLowerCase();
     
-    const styleId = "visioadapt-anim-style";
-    if (!document.getElementById(styleId)) {
-      const style = document.createElement('style');
-      style.id = styleId;
-      style.innerHTML = `
-        @keyframes visioBlink {
-          0% { opacity: 1; border-color: #FFD700; }
-          50% { opacity: 0.5; border-color: #FF4500; }
-          100% { opacity: 1; border-color: #FFD700; }
+    for (let el of elements) {
+      const text = (el.innerText || el.textContent || el.getAttribute('aria-label') || el.alt || '').toLowerCase();
+      if (text.includes(lowerTarget)) {
+        if (!foundElement || foundElement.contains(el) || el.tagName === 'BUTTON' || el.tagName === 'A') {
+          foundElement = el;
         }
-      `;
-      document.head.appendChild(style);
+      }
     }
-    
-    highlightBox.style.animation = "visioBlink 1.5s infinite";
-    document.body.appendChild(highlightBox);
-    
-    // Smooth scroll ke elemen
-    foundElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  } else {
-    console.log("VisioAdapt: Tombol target tidak ditemukan di DOM.");
+
+    if (foundElement) {
+      console.log("VisioAdapt: Target ditemukan!", targetText, foundElement);
+      // Tambahkan class langsung ke elemen agar tidak bergeser saat di-scroll
+      foundElement.classList.add("visioadapt-highlight-target");
+      
+      // Tambahkan label tooltip ke dalam elemen tersebut
+      const tooltip = document.createElement("div");
+      tooltip.className = "visioadapt-tooltip";
+      tooltip.textContent = targetLabel || targetText;
+      
+      // Karena elemen mungkin tidak bisa di-append child (seperti img), amankan pakai try-catch
+      try {
+        foundElement.appendChild(tooltip);
+      } catch(e) {
+        // Jika tidak bisa (misal img tag), bungkus atau abaikan tooltipnya.
+        console.log("VisioAdapt: Tidak bisa menempelkan tooltip ke elemen ini", e);
+      }
+
+      if (!firstFoundElement) {
+        firstFoundElement = foundElement;
+      }
+    }
+  });
+
+  if (firstFoundElement) {
+    // Smooth scroll ke elemen pertama yang ditemukan
+    firstFoundElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
 
+function removeAllHighlights() {
+  const targets = document.querySelectorAll('.visioadapt-highlight-target');
+  targets.forEach(el => {
+    el.classList.remove('visioadapt-highlight-target');
+    const tooltips = el.querySelectorAll('.visioadapt-tooltip');
+    tooltips.forEach(t => t.remove());
+  });
+}
+
 function displayOverlay(message, success = true) {
-  // Hapus highlight lama
-  const oldHighlight = document.getElementById("visioadapt-highlight");
-  if (oldHighlight) {
-    oldHighlight.remove();
-  }
+  // Hapus highlight lama sebelum menambah yang baru
+  removeAllHighlights();
 
   const existing = document.getElementById("visio-adapt-overlay");
   if (existing) {
@@ -154,7 +195,7 @@ function displayOverlay(message, success = true) {
   }
 
   let displayText = message;
-  let targetText = "";
+  let targetsArray = [];
 
   if (success) {
     try {
@@ -163,17 +204,17 @@ function displayOverlay(message, success = true) {
       if (parsed.pesan) {
         displayText = parsed.pesan;
       }
-      if (parsed.tombol_target && parsed.tombol_target.trim() !== "") {
-        targetText = parsed.tombol_target.trim();
+      if (parsed.tombol_penting && Array.isArray(parsed.tombol_penting)) {
+        targetsArray = parsed.tombol_penting;
       }
     } catch (e) {
       console.log("VisioAdapt: Respons bukan JSON murni, menampilkan teks biasa.", e);
     }
   }
 
-  // Cari dan tandai elemen di DOM jika ada
-  if (targetText !== "") {
-    highlightDOMElementByText(targetText);
+  // Cari dan tandai multi-elemen di DOM jika ada
+  if (targetsArray.length > 0) {
+    highlightDOMElements(targetsArray);
   }
 
   const overlay = document.createElement("div");
@@ -218,8 +259,7 @@ function displayOverlay(message, success = true) {
   closeBtn.style.fontWeight = "bold";
   closeBtn.onclick = () => {
     overlay.remove();
-    const h = document.getElementById("visioadapt-highlight");
-    if(h) h.remove();
+    removeAllHighlights();
   };
   overlay.appendChild(closeBtn);
 

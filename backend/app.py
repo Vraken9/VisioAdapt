@@ -61,9 +61,13 @@ def analyze():
 Tugasmu adalah membantu pengguna memahami gambar ini dengan cepat dan praktis. Wajib menjawab HANYA dalam format JSON dengan struktur yang valid:
 {{
   "pesan": "Penjelasan singkat untuk pengguna (maksimal 3 kalimat santai dan tidak teknis).",
-  "tombol_target": "Teks persis (exact text) dari tombol/tautan/aksi utama di layar (kosongkan string jika tidak ada)"
+  "tombol_penting": [
+    {{ "teks": "Teks persis dari tombol 1", "label": "Keterangan singkat fungsi tombol (maksimal 3 kata, cth: Beli Barang)" }},
+    {{ "teks": "Teks persis dari tombol 2", "label": "Keterangan singkat fungsi tombol (maksimal 3 kata, cth: Klaim Promo)" }}
+  ]
 }}
-Contoh respons: {{"pesan": "Di layar ini ada penawaran diskon 50%, yuk klik tombol Beli Sekarang di pojok kanan bawah.", "tombol_target": "Beli Sekarang"}}
+Catatan: Identifikasi 1 hingga 3 tombol/tautan/aksi utama yang paling penting di layar. Jika tidak ada, biarkan array `tombol_penting` kosong.
+Contoh respons: {{"pesan": "Di layar ini ada promo diskon menarik, yuk lihat opsi belinya.", "tombol_penting": [{{"teks": "Beli Langsung", "label": "Proses Pembelian"}}, {{"teks": "+ Keranjang", "label": "Simpan Barang"}}]}}
 
 Jangan berikan penjelasan tambahan, cukup kembalikan JSON mentah."""
         
